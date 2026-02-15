@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discord Bot Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: #5865F2;
+            margin-bottom: 10px;
+        }
+
+        .header .status {
+            display: inline-block;
+            padding: 5px 15px;
+            background: #43B581;
+            color: white;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card .icon {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .label {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .value {
+            color: #333;
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .section {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #5865F2;
+        }
+
+        .server-list {
+            display: grid;
+            gap: 15px;
+        }
+
+        .server-item {
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .server-name {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .server-members {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .logs-container {
+            max-height: 400px;
+            overflow-y: auto;
+            background: #f5f5f5;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .log-entry {
+            padding: 10px;
+            margin-bottom: 10px;
+            background: white;
+            border-radius: 5px;
+            border-left: 3px solid #5865F2;
+        }
+
+        .log-time {
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .log-message {
+            color: #333;
+        }
+
+        .refresh-btn {
+            background: #5865F2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: background 0.3s ease;
+        }
+
+        .refresh-btn:hover {
+            background: #4752C4;
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 30px;
+            padding: 20px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .loading {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Discord Bot Dashboard</h1>
+            <span class="status">● Online</span>
+            <p style="margin-top: 10px; color: #666;">Son güncelleme: {{ current_time }}</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="icon">🖥️</div>
+                <div class="label">Sunucular</div>
+                <div class="value">{{ bot_data.servers|length }}</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="icon">⚡</div>
+                <div class="label">Komut Kullanımı</div>
+                <div class="value">{{ bot_data.commands_used or 0 }}</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="icon">💬</div>
+                <div class="label">Mesaj Sayısı</div>
+                <div class="value">{{ bot_data.messages_seen or 0 }}</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="icon">📊</div>
+                <div class="label">Log Kayıtları</div>
+                <div class="value">{{ bot_data.logs|length }}</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🖥️ Sunucular</h2>
+            {% if bot_data.servers %}
+            <div class="server-list">
+                {% for server in bot_data.servers %}
+                <div class="server-item">
+                    <div>
+                        <div class="server-name">{{ server.name }}</div>
+                        <div class="server-members">👥 {{ server.member_count }} üye</div>
+                    </div>
+                    <div style="color: #43B581; font-weight: bold;">●</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <p>Henüz hiçbir sunucuya bağlı değil</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="margin: 0; border: none;">📝 Son Loglar</h2>
+                <button class="refresh-btn" onclick="location.reload()">🔄 Yenile</button>
+            </div>
+            
+            {% if bot_data.logs %}
+            <div class="logs-container">
+                {% for log in bot_data.logs|reverse %}
+                <div class="log-entry">
+                    <div class="log-time">{{ log.timestamp }}</div>
+                    <div class="log-message">{{ log.message }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <p>Henüz log kaydı yok</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="section">
+            <h2>🔌 API Endpoints</h2>
+            <div style="background: #f5f5f5; padding: 15px; border-radius: 8px; font-family: monospace;">
+                <p style="margin-bottom: 10px;"><strong>GET</strong> /api/status - Bot durumu</p>
+                <p style="margin-bottom: 10px;"><strong>GET</strong> /api/stats - İstatistikler</p>
+                <p style="margin-bottom: 10px;"><strong>GET</strong> /api/logs - Log kayıtları</p>
+                <p><strong>GET</strong> /api/servers - Sunucu listesi</p>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Discord Bot Dashboard v1.0.0</p>
+            <p style="margin-top: 5px; opacity: 0.8;">Made with ❤️</p>
+        </div>
+    </div>
+
+    <script>
+        // Auto-refresh every 30 seconds
+        setTimeout(() => {
+            location.reload();
+        }, 30000);
+    </script>
+</body>
+</html>
